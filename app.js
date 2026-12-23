@@ -199,7 +199,7 @@ async function load(refresh) {
   $("crumbs").textContent = path.split("/").pop() || "Inizio";
   const up = path.slice(0, path.lastIndexOf("/"));
   $("back").style.visibility = path === cfg.root ? "hidden" : "visible";
-  $("back").onclick = () => location.hash = up === cfg.root ? "" : enc(up);
+  $("back").onclick = goBack;
   try { const d = await list(path, refresh); if (mine !== ticket) return; items = d; $("q").value = ""; draw(); }
   catch (e) { if (mine === ticket) $("msg").textContent = e.message; }
 }
@@ -502,6 +502,34 @@ async function updateApp() {
     location.reload();
   } catch (e) { $("loginmsg").textContent = "Aggiornamento non riuscito: controlla la rete e riprova."; }
 }
+// indietro = cartella superiore; avanti = riapre quella da cui si è appena tornati
+let forward = [];
+const current = () => picking ? picked : inside(here()) ? here() : cfg.root;
+const goTo = path => picking ? pick(path) : location.hash = path === cfg.root ? "" : enc(path);
+function goBack() {
+  const path = current();
+  if (path === (picking ? "" : cfg.root)) return;
+  forward.push(path); goTo(path.slice(0, path.lastIndexOf("/")));
+}
+function goForward() {
+  const next = forward.at(-1);
+  if (next === undefined || next.slice(0, next.lastIndexOf("/")) !== current()) return;
+  forward.pop(); goTo(next);
+}
+// gesto laterale: non nella foto aperta (ha il suo), nella mappa o sui campi
+let side = null;
+addEventListener("touchstart", e => {
+  const off = !form.hidden || $("view").style.display === "flex" || $("map").style.display === "block" || e.target.closest("input,select,button,#more");
+  side = e.touches.length === 1 && !off ? {x: e.touches[0].clientX, y: e.touches[0].clientY} : null;
+}, {passive: true});
+addEventListener("touchmove", e => { if (e.touches.length > 1) side = null; }, {passive: true});
+addEventListener("touchcancel", () => side = null, {passive: true});
+addEventListener("touchend", e => {
+  if (!side) return;
+  const dx = e.changedTouches[0].clientX - side.x, dy = e.changedTouches[0].clientY - side.y;
+  side = null;
+  if (Math.abs(dx) > 80 && Math.abs(dx) > 2 * Math.abs(dy)) dx > 0 ? goBack() : goForward();
+}, {passive: true});
 // trascinando verso il basso dall'inizio della pagina: all'accesso aggiorna l'app, dentro rilegge la cartella.
 // Nella foto aperta e nella mappa il dito serve ad altro, quindi lì non fa niente.
 let pull = null;
@@ -550,7 +578,7 @@ async function pick(path, note) {
   picking = true; cfg.root = ""; picked = path;
   const mine = ++ticket; gathering++;
   $("app").hidden = true; $("picker").hidden = false; $("pickcancel").hidden = previous === null;
-  const back = el("button", "‹", () => pick(path.slice(0, path.lastIndexOf("/"))));
+  const back = el("button", "‹", goBack);
   back.style.visibility = path ? "visible" : "hidden"; back.setAttribute("aria-label", "Indietro");
   $("pickpath").replaceChildren(back, el("div", path.split("/").pop() || "kDrive"));
   $("pickuse").textContent = path ? `Usa «${path.split("/").pop()}»` : "Usa tutto il drive";
