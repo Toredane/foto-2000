@@ -445,12 +445,6 @@ async function info() {
     const [lat, lon] = d.gps, ll = lat + "," + lon;
     const apple = "https://maps.apple.com/?ll=" + ll + "&q=" + enc(i.name);
     if (navigator.share) box.append(el("a", "Apri con…", () => navigator.share({title: i.name, text: ll, url: apple}).catch(() => {})));
-    link("Organic Maps", "om://map?v=1&ll=" + ll + "&n=" + enc(i.name));
-    link("OsmAnd", "https://osmand.net/map?pin=" + ll + "#15/" + lat + "/" + lon);
-    link("Mappe di Apple", apple);
-    link("OpenStreetMap", `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=16/${lat}/${lon}`);
-    const cp = el("a", "Copia coordinate", () => navigator.clipboard.writeText(ll).then(() => cp.textContent = "Copiate"));
-    box.append(cp);
     const mini = el("div"); mini.id = "mini"; box.append(mini);
     if (mm) mm.remove();
     mm = newMap(mini).setView(d.gps, 14); L.circleMarker(d.gps).addTo(mm);
