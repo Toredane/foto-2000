@@ -195,9 +195,11 @@ const here = () => { try { return decodeURIComponent(location.hash.slice(1)); } 
 async function load(refresh) {
   const path = inside(here()) ? here() : cfg.root, mine = ++ticket;
   gathering++; near.clear(); $("msg").textContent = "Carico…"; $("dirs").replaceChildren(); $("grid").replaceChildren(); $("dates").replaceChildren(); items = [];
-  const c = $("crumbs"); c.replaceChildren(el("a", cfg.root.split("/").pop() || "Inizio", () => location.hash = ""));
-  let acc = cfg.root;
-  for (const part of path.slice(cfg.root.length).split("/").filter(Boolean)) { acc += "/" + part; const to = acc; c.append(" / ", el("a", part, () => location.hash = enc(to))); }
+  // in alto: nome della cartella aperta e tasto per risalire di un livello
+  $("crumbs").textContent = path.split("/").pop() || "Inizio";
+  const up = path.slice(0, path.lastIndexOf("/"));
+  $("back").style.visibility = path === cfg.root ? "hidden" : "visible";
+  $("back").onclick = () => location.hash = up === cfg.root ? "" : enc(up);
   try { const d = await list(path, refresh); if (mine !== ticket) return; items = d; $("q").value = ""; draw(); }
   catch (e) { if (mine === ticket) $("msg").textContent = e.message; }
 }
@@ -548,9 +550,9 @@ async function pick(path, note) {
   picking = true; cfg.root = ""; picked = path;
   const mine = ++ticket; gathering++;
   $("app").hidden = true; $("picker").hidden = false; $("pickcancel").hidden = previous === null;
-  const c = $("pickpath"); c.replaceChildren(el("a", "kDrive", () => pick("")));
-  let acc = "";
-  for (const part of path.split("/").filter(Boolean)) { acc += "/" + part; const to = acc; c.append(" / ", el("a", part, () => pick(to))); }
+  const back = el("button", "‹", () => pick(path.slice(0, path.lastIndexOf("/"))));
+  back.style.visibility = path ? "visible" : "hidden"; back.setAttribute("aria-label", "Indietro");
+  $("pickpath").replaceChildren(back, el("div", path.split("/").pop() || "kDrive"));
   $("pickuse").textContent = path ? `Usa «${path.split("/").pop()}»` : "Usa tutto il drive";
   $("pickuse").disabled = true; $("pickdirs").replaceChildren(); $("pickmsg").textContent = "Carico…";
   try {

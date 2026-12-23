@@ -26,10 +26,11 @@
 <div id="pickbar"><button id="pickuse"></button><button id="pickcancel">Annulla</button></div>
 </div>
 <div id="app" hidden>
-<header><div id="crumbs"></div><input id="q" type="search" placeholder="Cerca per nome">
+<header><div id="top"><button id="back" aria-label="Indietro">‹</button><div id="crumbs"></div>
+<details id="more"><summary aria-label="Altro">⋯</summary><div><button id="reload">Aggiorna</button><button id="change">Cambia cartella</button><button id="wipe">Svuota cache</button><button id="logout">Esci</button></div></details></div>
+<input id="q" type="search" placeholder="Cerca per nome">
 <select id="sort"><option value="name">Nome</option><option value="new">Più recenti</option><option value="old">Più vecchi</option></select>
-<button id="datebtn">Per data</button><button id="mapbtn">Mappa</button><label id="deeplabel"><input type="checkbox" id="deep"> Sottocartelle</label>
-<details id="more"><summary>⋯</summary><button id="reload">Aggiorna</button><button id="change">Cambia cartella</button><button id="wipe">Svuota cache</button><button id="logout">Esci</button></details></header>
+<div id="tools"><button id="datebtn">Per data</button><button id="mapbtn">Mappa</button><label id="deeplabel"><input type="checkbox" id="deep"> Sottocartelle</label></div></header>
 <p id="update" hidden></p><p id="msg"></p><div id="dirs"></div><div id="grid"></div><div id="dates"></div>
 </div>
 <div id="map"></div><div id="mapbar"><span id="mapmsg"></span><button id="mapclose">Chiudi mappa</button></div>
