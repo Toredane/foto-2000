@@ -459,18 +459,18 @@ async function openMap() {
 // ---------- accesso ----------
 const form = $("login");
 function saved() { try { return JSON.parse(localStorage.getItem("foto-2000")) || {}; } catch (e) { return {}; } }
-for (const k of ["url", "user", "drive"]) if (saved()[k]) form.elements[k].value = saved()[k];
+for (const k of ["user", "drive"]) if (saved()[k]) form.elements[k].value = saved()[k];
 form.hidden = false;
 form.onsubmit = async ev => {
   ev.preventDefault();
-  const f = form.elements, url = f.url.value.trim().replace(/\/+$/, ""), user = f.user.value.trim();
+  const f = form.elements, user = f.user.value.trim(), drive = f.drive.value.replace(/\D/g, "");
+  if (!drive) { $("loginmsg").textContent = "Scrivi il numero del tuo kDrive."; return; }
+  // indirizzo fisso: la password va solo a Infomaniak
+  const url = `https://${drive}.connect.kdrive.infomaniak.com`;
   // la cartella scelta vale solo per lo stesso indirizzo e lo stesso utente
   const old = saved(), known = old.url === url && old.user === user && typeof old.root === "string";
   const root = known ? old.root : "";
-  // la password va solo a Infomaniak
-  let host = ""; try { const u = new URL(url); if (u.protocol === "https:") host = u.hostname; } catch (e) {}
-  if (!host.endsWith(".infomaniak.com")) { $("loginmsg").textContent = "L'indirizzo deve essere https://…infomaniak.com"; return; }
-  cfg = {url, user, root, drive: f.drive.value.replace(/\D/g, "")};
+  cfg = {url, user, root, drive};
   auth = "Basic " + btoa(String.fromCharCode(...new TextEncoder().encode(user + ":" + f.password.value)));
   $("loginmsg").textContent = "Mi collego…";
   let gone = false;
