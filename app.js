@@ -209,30 +209,17 @@ function tile(list_, n) {
   else t.append(el("span", "▶ " + i.name));
   return t;
 }
-let byDate = false, gathering = 0;
+let gathering = 0;
+// «Nome»: griglia in ordine di nome. «Data»: le stesse foto raggruppate per giorno di scatto. Le cartelle restano in cima.
 function draw() {
-  const q = $("q").value.toLowerCase(), s = $("sort").value;
-  const shown = items.filter(i => i.name.toLowerCase().includes(q));
-  if (s !== "name") shown.sort((a, b) => s === "new" ? b.mtime - a.mtime : a.mtime - b.mtime);
+  const q = $("q").value.toLowerCase(), shown = items.filter(i => i.name.toLowerCase().includes(q));
   media = shown.filter(i => i.kind !== "dir");
-  $("datebtn").textContent = byDate ? "Per cartella" : "Per data";
-  $("dates").replaceChildren(); gathering++;
-  if (byDate) { $("dirs").replaceChildren(); $("grid").replaceChildren(); drawDates(); return; }
+  $("dates").replaceChildren(); $("grid").replaceChildren(); gathering++;
   $("msg").textContent = shown.length ? "" : "Nessuna foto o video qui.";
   $("dirs").replaceChildren(...shown.filter(i => i.kind === "dir").map(i => el("div", "📁 " + i.name, () => location.hash = enc(i.path))));
   const list_ = media;
+  if ($("sort").value === "date") { if (list_.length) drawDates(list_); return; }
   $("grid").replaceChildren(...list_.map((i, n) => tile(list_, n)));
-}
-// foto e video della cartella aperta, con le sottocartelle se richiesto
-async function gather(alive) {
-  const deep = $("deep").checked, q = $("q").value.toLowerCase(), out = [], todo = [inside(here()) ? here() : cfg.root];
-  while (todo.length && alive()) {
-    for (const i of await list(todo.shift())) {
-      if (i.kind === "dir") { if (deep) todo.push(i.path); }
-      else if (i.name.toLowerCase().includes(q)) out.push(i);
-    }
-  }
-  return out;
 }
 // legge i metadati di tutti, a tre per volta
 async function readAll(list_, alive, each) {
@@ -251,16 +238,13 @@ function takenAt(d) {
   const g = /^(\d{1,2})\/(\d{1,2})\/(\d{4}),? (\d{1,2}):(\d\d)/.exec(d?.["Scattata"] || d?.["Girato"] || "");
   return g ? new Date(+g[3], g[2] - 1, +g[1], +g[4], +g[5]).getTime() : 0;
 }
-async function drawDates() {
+async function drawDates(list_) {
   const mine = gathering, alive = () => mine === gathering;
-  $("msg").textContent = "Cerco le foto…";
+  const dated = [];
   try {
-    const list_ = await gather(alive), dated = [];
-    if (!alive()) return;
     await readAll(list_, alive, (i, d) => { dated.push({i, t: takenAt(d)}); $("msg").textContent = `Leggo le date: ${dated.length} di ${list_.length}`; });
     if (!alive()) return;
-    const dir = $("sort").value === "old" ? 1 : -1;
-    dated.sort((a, b) => !a.t - !b.t || dir * (a.t - b.t) || a.i.name.localeCompare(b.i.name));
+    dated.sort((a, b) => !a.t - !b.t || b.t - a.t || a.i.name.localeCompare(b.i.name));
     const ordered = dated.map(x => x.i);
     let month = "", day = "", grid = null;
     dated.forEach((x, n) => {
@@ -271,7 +255,7 @@ async function drawDates() {
       if (d !== day) { if (d) $("dates").append(el("h3", d)); day = d; grid = el("div"); grid.className = "g"; $("dates").append(grid); }
       grid.append(tile(ordered, n));
     });
-    $("msg").textContent = ordered.length ? "" : "Nessuna foto o video qui.";
+    $("msg").textContent = "";
   } catch (e) { if (alive()) $("msg").textContent = e.message; }
 }
 
@@ -408,7 +392,7 @@ function saveBlob(blob, name) {
   const a = el("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 60000);
 }
-let mm = null, big = null, pins = null, run = 0;
+let mm = null;
 function newMap(box) {
   const m = L.map(box);
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom: 19, referrerPolicy: "origin", attribution: "© OpenStreetMap"}).addTo(m);
@@ -444,33 +428,6 @@ async function info() {
   } catch (e) { box.textContent = e.message; }
 }
 function hide() { $("view").style.display = "none"; fingers.clear(); clearStage(); }
-function closeMap() { run++; $("map").style.display = $("mapbar").style.display = "none"; }
-async function openMap() {
-  const mine = ++run, alive = () => mine === run, found = [];
-  let done = 0, failed = 0, list_ = [];
-  $("map").style.display = "block"; $("mapbar").style.display = "flex";
-  if (!big) { big = newMap($("map")); pins = L.layerGroup().addTo(big); }
-  big.invalidateSize(); big.setView([45, 9], 5); pins.clearLayers();
-  const say = () => $("mapmsg").textContent = (done < list_.length ? `Leggo ${done} di ${list_.length} · ` : "") + found.length + " con luogo" + (failed ? ` · ${failed} non letti` : "");
-  $("mapmsg").textContent = "Cerco le foto…";
-  try { list_ = await gather(alive); } catch (e) { $("mapmsg").textContent = e.message; return; }
-  if (!alive()) return;
-  say();
-  await readAll(list_, alive, (i, d) => {
-    done++;
-    if (!d) failed++;
-    else if (d.gps) {
-      found.push(d.gps);
-      const box = el("div"), open = () => show(list_, list_.indexOf(i));
-      if (i.kind === "img") { const im = el("img"); im.onclick = open; box.append(im); thumb(i).then(b => { im.src = URL.createObjectURL(b); }, () => im.remove()); }
-      box.append(el("a", i.name, open));
-      L.circleMarker(d.gps, {radius: 8}).bindPopup(box).addTo(pins);
-    }
-    say();
-  });
-  if (alive() && found.length) big.fitBounds(found, {maxZoom: 15, padding: [30, 30]});
-}
-
 // ---------- accesso ----------
 const form = $("login");
 function saved() { try { return JSON.parse(localStorage.getItem("foto-2000")) || {}; } catch (e) { return {}; } }
@@ -529,10 +486,10 @@ function goForward() {
   if (next === undefined || next.slice(0, next.lastIndexOf("/")) !== current()) return;
   forward.pop(); goTo(next);
 }
-// gesto laterale: non nella foto aperta (ha il suo), nella mappa o sui campi
+// gesto laterale: non nella foto aperta (ha il suo) o sui campi
 let side = null;
 addEventListener("touchstart", e => {
-  const off = !form.hidden || $("view").style.display === "flex" || $("map").style.display === "block" || e.target.closest("input,select,button,#more");
+  const off = !form.hidden || $("view").style.display === "flex" || e.target.closest("input,select,button,#more");
   side = e.touches.length === 1 && !off ? {x: e.touches[0].clientX, y: e.touches[0].clientY} : null;
 }, {passive: true});
 addEventListener("touchmove", e => { if (e.touches.length > 1) side = null; }, {passive: true});
@@ -544,7 +501,7 @@ addEventListener("touchend", e => {
   if (Math.abs(dx) > 80 && Math.abs(dx) > 2 * Math.abs(dy)) dx > 0 ? goBack() : goForward();
 }, {passive: true});
 // trascinando verso il basso dall'inizio della pagina: all'accesso aggiorna l'app, dentro rilegge la cartella.
-// Nella foto aperta e nella mappa il dito serve ad altro, quindi lì non fa niente.
+// Nella foto aperta il dito serve ad altro, quindi lì non fa niente.
 let pull = null;
 function refresh() {
   if (!form.hidden) return updateApp();
@@ -552,7 +509,7 @@ function refresh() {
   return picking ? pick(picked) : load(true);
 }
 addEventListener("touchstart", e => {
-  const busy = $("view").style.display === "flex" || $("map").style.display === "block";
+  const busy = $("view").style.display === "flex";
   pull = e.touches.length === 1 && scrollY <= 0 && !busy ? {x: e.touches[0].clientX, y: e.touches[0].clientY, ready: false} : null;
 }, {passive: true});
 addEventListener("touchmove", e => {
@@ -611,9 +568,6 @@ $("wipe").onclick = async () => { await cache("readwrite", s => s.clear()); used
 $("close").onclick = hide; $("prev").onclick = () => show(viewing, at - 1); $("next").onclick = () => show(viewing, at + 1);
 $("meta").onclick = () => $("info").style.display === "block" ? $("info").style.display = "none" : info();
 $("orig").onclick = share;
-$("datebtn").onclick = () => { byDate = !byDate; draw(); };
-$("deep").onchange = () => { if (byDate) draw(); };
 $("q").oninput = draw; $("sort").onchange = draw; $("reload").onclick = () => load(true);
-$("mapbtn").onclick = openMap; $("mapclose").onclick = closeMap;
 onkeydown = e => { if ($("view").style.display !== "flex") return; if (e.key === "Escape") hide(); if (e.key === "ArrowLeft") show(viewing, at - 1); if (e.key === "ArrowRight") show(viewing, at + 1); };
-onhashchange = () => { if (!cfg || picking) return; gathering++; hide(); closeMap(); load(); };
+onhashchange = () => { if (!cfg || picking) return; gathering++; hide(); load(); };
