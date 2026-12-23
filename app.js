@@ -594,6 +594,13 @@ $("change").onclick = () => { previous = cfg.root; $("more").open = false; pick(
 $("pickcancel").onclick = () => { const back = previous; previous = null; enter(back); };
 $("logout").onclick = () => { auth = ""; cfg = null; location.hash = ""; location.reload(); };
 $("wipe").onclick = async () => { await cache("readwrite", s => s.clear()); used = 0; $("msg").textContent = "Cache svuotata."; };
+// menu «⋯» aperto: il primo tocco fuori lo chiude soltanto; anche dopo aver scelto una voce si chiude
+document.addEventListener("click", e => {
+  if (!$("more").open || e.target.closest("#more summary")) return;
+  const inside = e.target.closest("#more");
+  $("more").open = false;
+  if (!inside) { e.preventDefault(); e.stopPropagation(); }
+}, true);
 $("close").onclick = hide; $("prev").onclick = () => show(viewing, at - 1); $("next").onclick = () => show(viewing, at + 1);
 $("meta").onclick = () => infoOpen() ? closeInfo() : info();
 $("orig").onclick = share;
