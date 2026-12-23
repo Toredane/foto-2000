@@ -1,4 +1,4 @@
-body{margin:0;font:15px -apple-system,system-ui,sans-serif;background:#111;color:#eee}
+html,body{overscroll-behavior-y:contain}body{min-height:100vh;margin:0;font:15px -apple-system,system-ui,sans-serif;background:#111;color:#eee}
 [hidden]{display:none!important}
 #login{max-width:340px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 24px) 16px}
 #login label{display:block;margin:12px 0;color:#aaa}
@@ -43,3 +43,4 @@ p{padding:0 10px}
 #pickbar{position:fixed;left:0;right:0;bottom:0;display:flex;gap:8px;padding:10px 12px calc(env(safe-area-inset-bottom) + 10px);background:#111}
 #pickuse{flex:1;background:#1a4d80}
 #update{background:#4a3b00;border-radius:8px;margin:8px;padding:10px}
+#pull{position:fixed;top:calc(env(safe-area-inset-top) + 8px);left:50%;transform:translateX(-50%);white-space:nowrap;background:#222e;border:1px solid #444;border-radius:16px;padding:6px 14px;z-index:4;pointer-events:none}

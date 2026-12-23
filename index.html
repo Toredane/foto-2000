@@ -7,6 +7,7 @@
 <title>Foto 2000</title>
 <link rel="stylesheet" href="vendor/leaflet.css"><link rel="stylesheet" href="style.css">
 </head><body>
+<div id="pull" hidden></div>
 <form id="login" hidden>
   <h1>Foto 2000</h1>
   <label>Numero kDrive<input name="drive" inputmode="numeric" pattern="[0-9]+" autocomplete="off" required></label>
@@ -14,7 +15,7 @@
   <label>Email Infomaniak<input name="user" type="email" autocomplete="username" autocapitalize="off" required></label>
   <label>Password per applicazione<input name="password" type="password" autocomplete="current-password" required></label>
   <button>Entra</button>
-  <button type="button" id="appupdate">Aggiorna app</button>
+  <p class="small">Trascina verso il basso per aggiornare.</p>
   <p id="loginmsg"></p>
   <p class="small">La password resta solo in memoria finché la pagina è aperta, al massimo 24 ore senza usarla. Sola lettura.</p>
 </form>

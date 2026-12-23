@@ -492,14 +492,39 @@ for (const type of ["pointerdown", "keydown", "scroll"]) addEventListener(type, 
 document.addEventListener("visibilitychange", () => { if (!document.hidden) expire(); });
 setInterval(expire, 60000);
 // l'app sulla Home non ha il tasto ricarica: questo riscarica i file saltando la memoria del browser
-$("appupdate").onclick = async () => {
+async function updateApp() {
   $("loginmsg").textContent = "Aggiorno…";
   const files = [location.pathname, "index.html", "app.js", "meta.js", "style.css", "video-sw.js", "vendor/leaflet.js", "vendor/leaflet.css"];
   try {
     for (const f of files) if (!(await fetch(f, {cache: "reload"})).ok) throw 0;
     location.reload();
   } catch (e) { $("loginmsg").textContent = "Aggiornamento non riuscito: controlla la rete e riprova."; }
-};
+}
+// trascinando verso il basso dall'inizio della pagina: all'accesso aggiorna l'app, dentro rilegge la cartella.
+// Nella foto aperta e nella mappa il dito serve ad altro, quindi lì non fa niente.
+let pull = null;
+function refresh() {
+  if (!form.hidden) return updateApp();
+  listings.clear();
+  return picking ? pick(picked) : load(true);
+}
+addEventListener("touchstart", e => {
+  const busy = $("view").style.display === "flex" || $("map").style.display === "block";
+  pull = e.touches.length === 1 && scrollY <= 0 && !busy ? {x: e.touches[0].clientX, y: e.touches[0].clientY, ready: false} : null;
+}, {passive: true});
+addEventListener("touchmove", e => {
+  if (!pull) return;
+  const dx = e.touches[0].clientX - pull.x, dy = e.touches[0].clientY - pull.y;
+  if (e.touches.length > 1 || scrollY > 0) { pull = null; $("pull").hidden = true; return; }
+  pull.ready = dy > 90 && dy > 2 * Math.abs(dx);
+  $("pull").hidden = dy < 30;
+  $("pull").textContent = pull.ready ? "Rilascia per aggiornare" : "Trascina per aggiornare";
+}, {passive: true});
+for (const type of ["touchend", "touchcancel"]) addEventListener(type, e => {
+  const go = pull && pull.ready && e.type === "touchend";
+  pull = null; $("pull").hidden = true;
+  if (go) refresh();
+}, {passive: true});
 function enter(root) {
   cfg.root = root;
   localStorage.setItem("foto-2000", JSON.stringify(cfg));
@@ -518,9 +543,9 @@ async function checkUpdates() {
   } catch (e) {}  // senza rete per il controllo, l'app funziona lo stesso
 }
 // scelta della cartella: si naviga solo tra le cartelle e si conferma quella delle foto
-let picking = false, previous = null;
+let picking = false, previous = null, picked = "";
 async function pick(path, note) {
-  picking = true; cfg.root = "";
+  picking = true; cfg.root = ""; picked = path;
   const mine = ++ticket; gathering++;
   $("app").hidden = true; $("picker").hidden = false; $("pickcancel").hidden = previous === null;
   const c = $("pickpath"); c.replaceChildren(el("a", "kDrive", () => pick("")));
