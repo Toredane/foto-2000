@@ -10,12 +10,10 @@
 <div id="pull" hidden></div>
 <form id="login" hidden>
   <h1>Foto 2000</h1>
-  <label>Numero kDrive<input name="drive" inputmode="numeric" pattern="[0-9]+" autocomplete="off" required></label>
-  <p class="small">È il numero dopo /drive/ quando apri kDrive nel browser. L'indirizzo è https://NUMERO.connect.kdrive.infomaniak.com</p>
+  <label>Numero kDrive<span class="address"><span>https://</span><input name="drive" inputmode="numeric" pattern="[0-9]+" autocomplete="off" required><span>.connect.kdrive.infomaniak.com</span></span></label>
   <label>Email Infomaniak<input name="user" type="email" autocomplete="username" autocapitalize="off" required></label>
   <label>Password per applicazione<input name="password" type="password" autocomplete="current-password" required></label>
   <button>Entra</button>
-  <p class="small">Trascina verso il basso per aggiornare.</p>
   <p id="loginmsg"></p>
   <p class="small">La password resta solo in memoria finché la pagina è aperta, al massimo 24 ore senza usarla. Sola lettura.</p>
 </form>

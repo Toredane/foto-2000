@@ -3,7 +3,9 @@ html,body{overscroll-behavior-y:contain}body{min-height:100vh;margin:0;font:15px
 #login{max-width:340px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 24px) 16px}
 #login label{display:block;margin:12px 0;color:#aaa}
 #login input{display:block;width:100%;box-sizing:border-box;margin-top:4px}
-#login button{width:100%;padding:10px}
+#login button{width:100%;margin-top:8px;padding:12px;font-size:20px;font-weight:600;background:#1f5f99;border-color:#3d86c6;color:#fff}
+#login .address{display:flex;align-items:center;gap:2px;margin-top:4px;font-size:12px;white-space:nowrap}
+#login .address input{width:9ch;flex:1;min-width:0;margin:0;padding:6px;text-align:center;font-size:16px}
 .small{color:#888;font-size:13px}
 header{position:sticky;top:0;background:#111e;padding:calc(env(safe-area-inset-top) + 8px) 10px 8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;z-index:2}
 #crumbs{flex:1 1 100%}a{color:#6ab7ff;cursor:pointer}
