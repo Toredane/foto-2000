@@ -293,7 +293,7 @@ async function show(list_, n) {
   viewing = list_; at = n;
   const i = list_[n];
   clearStage(); $("view").style.display = "flex";
-  if ($("info").style.display === "block") info();
+  if (infoOpen()) info();
   if (i.kind === "vid") return playVideo(i);
   $("stage").append(el("span", "Scarico…"));
   try {
@@ -394,19 +394,27 @@ $("stage").onpointerup = $("stage").onpointercancel = e => {
   }
   apply(0, true);
 };
-// nella foto (o video) aperta: dito in giù chiude, dito in su mostra le informazioni. Non se la foto è ingrandita.
-let vert = null;
-$("stage").addEventListener("touchstart", e => {
-  vert = e.touches.length === 1 && (!photo() || zoom.s === 1) ? {x: e.touches[0].clientX, y: e.touches[0].clientY} : null;
-}, {passive: true});
-$("stage").addEventListener("touchmove", e => { if (e.touches.length > 1) vert = null; }, {passive: true});
-$("stage").addEventListener("touchend", e => {
-  if (!vert) return;
-  const dx = e.changedTouches[0].clientX - vert.x, dy = e.changedTouches[0].clientY - vert.y;
-  vert = null;
-  if (Math.abs(dy) < 90 || Math.abs(dy) < 2 * Math.abs(dx)) return;
-  if (dy > 0) hide(); else if ($("info").style.display !== "block") info();
+// nella foto (o video) aperta: dito in su mostra le informazioni; dito in giù chiude prima quelle, poi la foto.
+// Con la foto ingrandita il dito la sposta soltanto.
+const infoOpen = () => $("info").style.display === "block";
+const closeInfo = () => $("info").style.display = "none";
+function verticalSwipe(area, allowed, act) {
+  let from = null;
+  $(area).addEventListener("touchstart", e => { from = e.touches.length === 1 && allowed(e) ? {x: e.touches[0].clientX, y: e.touches[0].clientY} : null; }, {passive: true});
+  $(area).addEventListener("touchmove", e => { if (e.touches.length > 1) from = null; }, {passive: true});
+  $(area).addEventListener("touchend", e => {
+    if (!from) return;
+    const dx = e.changedTouches[0].clientX - from.x, dy = e.changedTouches[0].clientY - from.y;
+    from = null;
+    if (Math.abs(dy) >= 90 && Math.abs(dy) >= 2 * Math.abs(dx)) act(dy > 0);
+  });
+}
+verticalSwipe("stage", () => !photo() || zoom.s === 1, down => {
+  if (down) infoOpen() ? closeInfo() : hide();
+  else if (!infoOpen()) info();
 });
+// sul riquadro delle informazioni: in giù lo chiude, ma solo se non sta scorrendo il testo o la mini mappa
+verticalSwipe("info", e => $("info").scrollTop <= 0 && !e.target.closest("#mini"), down => { if (down) closeInfo(); });
 function saveBlob(blob, name) {
   const file = new File([blob], name, {type: blob.type});
   if (navigator.canShare?.({files: [file]})) return navigator.share({files: [file]}).catch(() => {});
@@ -587,7 +595,7 @@ $("pickcancel").onclick = () => { const back = previous; previous = null; enter(
 $("logout").onclick = () => { auth = ""; cfg = null; location.hash = ""; location.reload(); };
 $("wipe").onclick = async () => { await cache("readwrite", s => s.clear()); used = 0; $("msg").textContent = "Cache svuotata."; };
 $("close").onclick = hide; $("prev").onclick = () => show(viewing, at - 1); $("next").onclick = () => show(viewing, at + 1);
-$("meta").onclick = () => $("info").style.display === "block" ? $("info").style.display = "none" : info();
+$("meta").onclick = () => infoOpen() ? closeInfo() : info();
 $("orig").onclick = share;
 $("q").oninput = draw; $("sort").onchange = draw; $("reload").onclick = () => load(true);
 onkeydown = e => { if ($("view").style.display !== "flex") return; if (e.key === "Escape") hide(); if (e.key === "ArrowLeft") show(viewing, at - 1); if (e.key === "ArrowRight") show(viewing, at + 1); };
