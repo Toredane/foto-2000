@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data: https://tile.openstreetmap.org; media-src 'self' blob:; worker-src 'self'; connect-src https://*.infomaniak.com https://registry.npmjs.org; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Foto 2000">
+<title>Foto 2000</title>
+<link rel="stylesheet" href="vendor/leaflet.css"><link rel="stylesheet" href="style.css">
+</head><body>
+<form id="login" hidden>
+  <h1>Foto 2000</h1>
+  <label>Indirizzo WebDAV<input name="url" value="https://connect.drive.infomaniak.com" autocapitalize="off" required></label>
+  <label>Email Infomaniak<input name="user" type="email" autocomplete="username" autocapitalize="off" required></label>
+  <label>Password per applicazione<input name="password" type="password" autocomplete="current-password" required></label>
+  <label>Numero kDrive (facoltativo, per «Cerca in kDrive»)<input name="drive" inputmode="numeric" pattern="[0-9]*" autocomplete="off"></label>
+  <button>Entra</button>
+  <p id="loginmsg"></p>
+  <p class="small">La password resta solo in memoria finché la pagina è aperta, al massimo 24 ore senza usarla. Sola lettura.</p>
+</form>
+<div id="picker" hidden>
+<h1>Dove sono le foto?</h1>
+<div id="pickpath"></div>
+<div id="pickdirs"></div>
+<p id="pickmsg"></p>
+<div id="pickbar"><button id="pickuse"></button><button id="pickcancel">Annulla</button></div>
+</div>
+<div id="app" hidden>
+<header><div id="crumbs"></div><input id="q" type="search" placeholder="Cerca per nome">
+<select id="sort"><option value="name">Nome</option><option value="new">Più recenti</option><option value="old">Più vecchi</option></select>
+<button id="datebtn">Per data</button><button id="mapbtn">Mappa</button><label id="deeplabel"><input type="checkbox" id="deep"> Sottocartelle</label>
+<details id="more"><summary>⋯</summary><button id="reload">Aggiorna</button><button id="change">Cambia cartella</button><button id="wipe">Svuota cache</button><button id="logout">Esci</button></details></header>
+<p id="update" hidden></p><p id="msg"></p><div id="dirs"></div><div id="grid"></div><div id="dates"></div>
+</div>
+<div id="map"></div><div id="mapbar"><span id="mapmsg"></span><button id="mapclose">Chiudi mappa</button></div>
+<div id="view"><div id="stage"></div><div id="info"></div>
+<div id="bar"><button id="prev">‹</button><button id="meta">Info</button><button id="orig">Condividi</button><button id="close">Chiudi</button><button id="next">›</button></div></div>
+<script src="vendor/leaflet.js"></script><script src="meta.js"></script><script src="app.js"></script>
+</body></html>
