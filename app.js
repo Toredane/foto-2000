@@ -389,6 +389,19 @@ $("stage").onpointerup = $("stage").onpointercancel = e => {
   }
   apply(0, true);
 };
+// nella foto (o video) aperta: dito in giù chiude, dito in su mostra le informazioni. Non se la foto è ingrandita.
+let vert = null;
+$("stage").addEventListener("touchstart", e => {
+  vert = e.touches.length === 1 && (!photo() || zoom.s === 1) ? {x: e.touches[0].clientX, y: e.touches[0].clientY} : null;
+}, {passive: true});
+$("stage").addEventListener("touchmove", e => { if (e.touches.length > 1) vert = null; }, {passive: true});
+$("stage").addEventListener("touchend", e => {
+  if (!vert) return;
+  const dx = e.changedTouches[0].clientX - vert.x, dy = e.changedTouches[0].clientY - vert.y;
+  vert = null;
+  if (Math.abs(dy) < 90 || Math.abs(dy) < 2 * Math.abs(dx)) return;
+  if (dy > 0) hide(); else if ($("info").style.display !== "block") info();
+});
 function saveBlob(blob, name) {
   const file = new File([blob], name, {type: blob.type});
   if (navigator.canShare?.({files: [file]})) return navigator.share({files: [file]}).catch(() => {});
