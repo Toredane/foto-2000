@@ -2,6 +2,7 @@ html,body{overscroll-behavior-y:contain}body{min-height:100vh;margin:0;font:15px
 [hidden]{display:none!important}
 #login{max-width:340px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 24px) 16px}
 #login h1{text-align:center}
+#logo{display:block;width:180px;margin:28px auto 0}
 #login label{display:block;margin:12px 0;color:#aaa}
 #login input{display:block;width:100%;box-sizing:border-box;margin-top:4px}
 #login button{width:100%;margin-top:8px;padding:12px;font-size:20px;font-weight:600;background:#1f5f99;border-color:#3d86c6;color:#fff}
