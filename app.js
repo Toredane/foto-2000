@@ -491,6 +491,15 @@ const touched = () => { expire(); seen = Date.now(); };
 for (const type of ["pointerdown", "keydown", "scroll"]) addEventListener(type, touched, {capture: true, passive: true});
 document.addEventListener("visibilitychange", () => { if (!document.hidden) expire(); });
 setInterval(expire, 60000);
+// l'app sulla Home non ha il tasto ricarica: questo riscarica i file saltando la memoria del browser
+$("appupdate").onclick = async () => {
+  $("loginmsg").textContent = "Aggiorno…";
+  const files = [location.pathname, "index.html", "app.js", "meta.js", "style.css", "video-sw.js", "vendor/leaflet.js", "vendor/leaflet.css"];
+  try {
+    for (const f of files) if (!(await fetch(f, {cache: "reload"})).ok) throw 0;
+    location.reload();
+  } catch (e) { $("loginmsg").textContent = "Aggiornamento non riuscito: controlla la rete e riprova."; }
+};
 function enter(root) {
   cfg.root = root;
   localStorage.setItem("foto-2000", JSON.stringify(cfg));

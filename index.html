@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="it"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data: https://tile.openstreetmap.org; media-src 'self' blob:; worker-src 'self'; connect-src https://*.infomaniak.com https://registry.npmjs.org; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data: https://tile.openstreetmap.org; media-src 'self' blob:; worker-src 'self'; connect-src 'self' https://*.infomaniak.com https://registry.npmjs.org; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Foto 2000">
 <title>Foto 2000</title>
@@ -14,6 +14,7 @@
   <label>Email Infomaniak<input name="user" type="email" autocomplete="username" autocapitalize="off" required></label>
   <label>Password per applicazione<input name="password" type="password" autocomplete="current-password" required></label>
   <button>Entra</button>
+  <button type="button" id="appupdate">Aggiorna app</button>
   <p id="loginmsg"></p>
   <p class="small">La password resta solo in memoria finché la pagina è aperta, al massimo 24 ore senza usarla. Sola lettura.</p>
 </form>
