@@ -226,7 +226,7 @@ async function load(refresh) {
 function tile(list_, n) {
   const i = list_[n], t = el("div", null, () => show(list_, n)); t.className = "t";
   const im = el("img"); t.append(im); lazyThumb(im, i);
-  if (i.kind === "vid") t.append(el("span", "▶ " + i.name));
+  if (i.kind === "vid") { const p = el("span"); p.className = "play"; p.setAttribute("aria-label", "Video " + i.name); t.append(p); }
   return t;
 }
 let gathering = 0;
