@@ -1,7 +1,8 @@
 html,body{overscroll-behavior-y:contain}body{min-height:100vh;margin:0;font:15px -apple-system,system-ui,sans-serif;background:#111;color:#eee}
 [hidden]{display:none!important}
 #login{max-width:340px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 24px) 16px}
-#login h1{text-align:center}
+@font-face{font-family:Monoton;src:url(vendor/monoton.woff2) format("woff2");font-display:swap}
+#login h1{text-align:center;font:400 54px Monoton,system-ui,sans-serif;white-space:nowrap;margin:8px 0 24px}
 #logo{display:block;width:180px;margin:28px auto 0}
 #login label{display:block;margin:12px 0;color:#aaa}
 #login input{display:block;width:100%;box-sizing:border-box;margin-top:4px}
