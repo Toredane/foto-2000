@@ -146,9 +146,29 @@ async function shrink(blob, orientation) {
     return await new Promise(ok => c.toBlob(ok, "image/jpeg", 0.8));
   } finally { URL.revokeObjectURL(url); }
 }
+// anteprima di un video: un fotogramma preso all'inizio, scaricando solo i pezzi che servono
+const videoSlot = limiter(1);
+async function videoFrame(item) {
+  if (!(await videoReady)) throw new Error("video non disponibile");
+  const v = el("video"); v.muted = true; v.playsInline = true; v.preload = "auto";
+  const wait = type => new Promise((ok, ko) => { v.addEventListener(type, ok, {once: true}); v.addEventListener("error", ko, {once: true}); setTimeout(ko, 15000); });
+  try {
+    const opened = wait("loadedmetadata"); v.src = videoUrl(item); await opened;
+    // iPhone disegna il fotogramma solo dopo un avvio (muto) del video
+    await Promise.race([v.play().catch(() => {}), new Promise(ok => setTimeout(ok, 3000))]); v.pause();
+    const moved = wait("seeked"); v.currentTime = Math.min(1, v.duration / 10) || 0.1; await moved;
+    const scale = Math.min(1, 360 / Math.max(v.videoWidth, v.videoHeight)), c = document.createElement("canvas");
+    c.width = Math.round(v.videoWidth * scale); c.height = Math.round(v.videoHeight * scale);
+    c.getContext("2d").drawImage(v, 0, 0, c.width, c.height);
+    const small = await new Promise(ok => c.toBlob(ok, "image/jpeg", 0.8));
+    if (!small) throw new Error("fotogramma vuoto");
+    return small;
+  } finally { v.removeAttribute("src"); v.load(); }
+}
 async function thumb(item) {
   const k = key("t2", item), hit = await recall(k);
   if (hit) return hit;
+  if (item.kind === "vid") return videoSlot(async () => { const small = await videoFrame(item); await remember(k, small); return small; });
   return slot(async () => {
     let small = null;
     if (["jpg", "jpeg"].includes(ext(item.name))) {
@@ -205,8 +225,8 @@ async function load(refresh) {
 }
 function tile(list_, n) {
   const i = list_[n], t = el("div", null, () => show(list_, n)); t.className = "t";
-  if (i.kind === "img") { const im = el("img"); t.append(im); lazyThumb(im, i); }
-  else t.append(el("span", "▶ " + i.name));
+  const im = el("img"); t.append(im); lazyThumb(im, i);
+  if (i.kind === "vid") t.append(el("span", "▶ " + i.name));
   return t;
 }
 let gathering = 0;
@@ -285,12 +305,13 @@ async function show(list_, n) {
     if (next?.kind === "img" && next.size < 40e6) fetchPhoto(next);
   } catch (e) { if (viewing[at] === i) $("stage").textContent = e.message; }
 }
+const videoUrl = i => "__video?" + new URLSearchParams({path: i.path, size: i.size, type: MIME[ext(i.name)] || "video/mp4"});
 async function playVideo(i) {
   const fail = () => { if (viewing[at] === i) $("stage").replaceChildren(el("p", "Non riesco a riprodurlo qui. Tocca «Condividi» per scaricarlo e aprirlo in VLC. Con «Info» vedi i metadati.")); };
   if (!(await videoReady)) return fail();
   if (viewing[at] !== i || $("view").style.display === "none") return;
   const v = el("video"); v.controls = true; v.playsInline = true; v.preload = "metadata"; v.onerror = fail;
-  v.src = "__video?" + new URLSearchParams({path: i.path, size: i.size, type: MIME[ext(i.name)] || "video/mp4"});
+  v.src = videoUrl(i);
   $("stage").replaceChildren(v);
 }
 const videoReady = (async () => {
