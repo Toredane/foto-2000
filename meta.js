@@ -125,7 +125,7 @@ async function heicMeta(read, total) {
 }
 
 // Anteprima già contenuta nelle foto HEIC: la prende e la rimette in un piccolo file HEIC a sé,
-// che il browser apre come una foto qualsiasi. Restituisce {file, codec, config, data, turns}, oppure null.
+// che il browser apre come una foto qualsiasi. Restituisce i byte, oppure null.
 async function heicThumb(read, total) {
   const head = await read(0, Math.min(total, 64 << 10));
   const buffered = async (a, n) => a + n <= head.length ? head.subarray(a, a + n) : read(a, n);
@@ -187,22 +187,10 @@ async function heicThumb(read, total) {
   }
   const of = id => (assoc[id] || []).map(x => ({...props[x.index - 1], essential: x.essential})).filter(x => x.bytes);
   const own = of(thumb.from);
-  const hvcc = own.find(x => x.type === "hvcC");
-  if (!hvcc) return null;
+  if (!own.some(x => x.type === "hvcC")) return null;
   // la rotazione a volte è scritta solo sulla foto grande
   for (const t of ["irot", "imir"]) if (!own.some(x => x.type === t)) own.push(...of(primary).filter(x => x.type === t));
-  const config = hvcc.bytes.subarray(8), irot = own.find(x => x.type === "irot");
-  // turns: quarti di giro in senso antiorario
-  return {file: smallHeic(own, parts, size), codec: hevcCodec(config), config, data: join(parts), turns: irot ? irot.bytes[8] & 3 : 0};
-}
-// nome del formato come lo vuole il decodificatore video, per esempio hvc1.3.E.L63.B0
-function hevcCodec(c) {
-  let flags = num(c, 2, 4), reversed = 0;
-  for (let i = 0; i < 32; i++) { reversed = reversed * 2 + flags % 2; flags = Math.floor(flags / 2); }
-  const limits = [...c.subarray(6, 12)];
-  while (limits.length && !limits.at(-1)) limits.pop();
-  return ["hvc1", ["", "A", "B", "C"][c[1] >> 6] + (c[1] & 31), reversed.toString(16).toUpperCase(), (c[1] & 32 ? "H" : "L") + c[12],
-    ...limits.map(x => x.toString(16).toUpperCase())].join(".");
+  return smallHeic(own, parts, size);
 }
 function join(parts) {
   const out = new Uint8Array(parts.reduce((s, p) => s + p.length, 0));

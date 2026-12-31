@@ -146,32 +146,6 @@ async function shrink(blob, orientation) {
     return await new Promise(ok => c.toBlob(ok, "image/jpeg", 0.8));
   } finally { URL.revokeObjectURL(url); }
 }
-// seconda strada per l'anteprima HEIC: la si decodifica come un fotogramma video
-async function frameThumb(t) {
-  if (typeof VideoDecoder === "undefined") throw new Error("decodificatore assente");
-  let frame = null, failure = null, timer = 0;
-  const decoder = new VideoDecoder({output: f => { if (frame) f.close(); else frame = f; }, error: e => failure = e});
-  try {
-    decoder.configure({codec: t.codec, description: t.config});
-    decoder.decode(new EncodedVideoChunk({type: "key", timestamp: 0, data: t.data}));
-    await Promise.race([decoder.flush(), new Promise((ok, ko) => timer = setTimeout(() => ko(new Error("tempo scaduto")), 8000))]);
-    if (!frame) throw failure || new Error("nessun fotogramma");
-    const scale = Math.min(1, 360 / Math.max(frame.displayWidth, frame.displayHeight));
-    const w = Math.round(frame.displayWidth * scale), h = Math.round(frame.displayHeight * scale);
-    const c = document.createElement("canvas");
-    c.width = t.turns % 2 ? h : w; c.height = t.turns % 2 ? w : h;
-    const x = c.getContext("2d");
-    x.translate(c.width / 2, c.height / 2);
-    x.rotate(-t.turns * Math.PI / 2);
-    x.drawImage(frame, -w / 2, -h / 2, w, h);
-    const small = await new Promise(ok => c.toBlob(ok, "image/jpeg", 0.8));
-    if (!small) throw new Error("fotogramma vuoto");
-    return small;
-  } finally {
-    clearTimeout(timer); frame?.close();
-    if (decoder.state !== "closed") decoder.close();
-  }
-}
 // anteprima di un video: un fotogramma preso all'inizio, scaricando solo i pezzi che servono
 const videoSlot = limiter(1);
 async function videoFrame(item) {
@@ -203,14 +177,9 @@ async function thumb(item) {
       const inside = exifThumb(await readRange(item, 0, 128 << 10));
       if (inside) small = await shrink(new Blob([inside.bytes], {type: "image/jpeg"}), inside.orientation).catch(() => null);
     } else if (heic) {
-      // solo l'anteprima che l'iPhone mette dentro la foto; se manca o non si apre, il file intero.
-      // «why» finisce in «Info» per capire sul telefono quale strada ha preso (riga temporanea).
-      const why = [], fail = step => e => { why.push(step + ": " + (e?.message || e?.name || e)); return null; };
-      const t = await heicThumb((a, n) => readRange(item, a, n), item.size).catch(fail("lettura"));
-      if (t) small = await shrink(new Blob([t.file], {type: "image/heic"}), 1).catch(fail("come foto"));
-      let text = small ? "leggera" : "";
-      if (t && !small) { small = await frameThumb(t).catch(fail("come video " + t.codec)); if (small) text = "leggera (come video)"; }
-      await remember(key("s2", item), {text: text || `dal file intero (${why.join("; ") || "anteprima non trovata"})`});
+      // solo l'anteprima che l'iPhone mette dentro la foto; se manca o non si apre, il file intero
+      const bytes = await heicThumb((a, n) => readRange(item, a, n), item.size).catch(() => null);
+      if (bytes) small = await shrink(new Blob([bytes], {type: "image/heic"}), 1).catch(() => null);
     }
     small ||= await shrink(await download(item), 1);
     await remember(k, small);
@@ -497,10 +466,8 @@ async function info() {
   try {
     const d = await metadata(i);
     if (i !== viewing[at]) return;
-    const source = await recall(key("s2", i));
-    if (i !== viewing[at]) return;
     box.replaceChildren();
-    for (const [k, v] of Object.entries(source ? {...d, Miniatura: source.text} : d)) {
+    for (const [k, v] of Object.entries(d)) {
       const row = el("div");
       row.append(el("b", k === "gps" ? "Luogo" : k), el("span", k === "gps" ? v.join(", ") : v));
       box.append(row);
