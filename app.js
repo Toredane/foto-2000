@@ -166,7 +166,8 @@ async function videoFrame(item) {
   } finally { v.removeAttribute("src"); v.load(); }
 }
 async function thumb(item) {
-  const k = key("t2", item), hit = await recall(k);
+  const heic = ["heic", "heif"].includes(ext(item.name));
+  const k = key(heic ? "t3" : "t2", item), hit = await recall(k);
   if (hit) return hit;
   if (item.kind === "vid") return videoSlot(async () => { const small = await videoFrame(item); await remember(k, small); return small; });
   return slot(async () => {
@@ -175,6 +176,11 @@ async function thumb(item) {
       // solo l'inizio del file: dentro c'è già un'anteprima
       const inside = exifThumb(await readRange(item, 0, 128 << 10));
       if (inside) small = await shrink(new Blob([inside.bytes], {type: "image/jpeg"}), inside.orientation).catch(() => null);
+    } else if (heic) {
+      // solo l'anteprima che l'iPhone mette dentro la foto; se manca o non si apre, il file intero
+      const bytes = await heicThumb((a, n) => readRange(item, a, n), item.size).catch(() => null);
+      if (bytes) small = await shrink(new Blob([bytes], {type: "image/heic"}), 1).catch(() => null);
+      await remember(key("s", item), {text: small ? "leggera" : "dal file intero"});
     }
     small ||= await shrink(await download(item), 1);
     await remember(k, small);
@@ -278,6 +284,35 @@ async function drawDates(list_) {
     $("msg").textContent = "";
   } catch (e) { if (alive()) $("msg").textContent = e.message; }
 }
+
+// ---------- colonne della griglia: due dita che si allargano = foto più grandi ----------
+const COLUMNS = "foto-2000-colonne";
+const setColumns = n => document.documentElement.style.setProperty("--col", `repeat(${n},minmax(0,1fr))`);
+if (+localStorage.getItem(COLUMNS)) setColumns(+localStorage.getItem(COLUMNS));
+let spread = 0;
+const apart = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+for (const id of ["grid", "dates"]) {
+  $(id).addEventListener("touchstart", e => { spread = e.touches.length === 2 ? apart(e.touches) : 0; }, {passive: true});
+  $(id).addEventListener("touchmove", e => {
+    if (!spread || e.touches.length !== 2) return;
+    e.preventDefault();
+    const now = apart(e.touches), step = now > spread * 1.3 ? -1 : now < spread / 1.3 ? 1 : 0;
+    if (!step) return;
+    spread = now;
+    const x = (e.touches[0].clientX + e.touches[1].clientX) / 2, y = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+    const tile_ = document.elementFromPoint(x, y)?.closest(".t"), grid = tile_?.parentElement || e.target.closest("#grid,.g");
+    if (!grid) return;
+    const count = getComputedStyle(grid).gridTemplateColumns.split(" ").length;
+    const n = Math.max(2, Math.min(Math.max(7, count), count + step));
+    const top = tile_?.getBoundingClientRect().top;
+    setColumns(n); localStorage.setItem(COLUMNS, n);
+    // la foto sotto le dita resta dov'era
+    if (tile_) scrollBy(0, tile_.getBoundingClientRect().top - top);
+  }, {passive: false});
+  $(id).addEventListener("touchend", () => spread = 0, {passive: true});
+}
+// Safari ingrandirebbe tutta la pagina
+for (const type of ["gesturestart", "gesturechange"]) $("app").addEventListener(type, e => e.preventDefault());
 
 // ---------- visore ----------
 let viewing = [], shownBlob = null, zoom = {s: 1, x: 0, y: 0};
@@ -432,8 +467,10 @@ async function info() {
   try {
     const d = await metadata(i);
     if (i !== viewing[at]) return;
+    const source = await recall(key("s", i));
+    if (i !== viewing[at]) return;
     box.replaceChildren();
-    for (const [k, v] of Object.entries(d)) {
+    for (const [k, v] of Object.entries(source ? {...d, Miniatura: source.text} : d)) {
       const row = el("div");
       row.append(el("b", k === "gps" ? "Luogo" : k), el("span", k === "gps" ? v.join(", ") : v));
       box.append(row);

@@ -17,7 +17,8 @@ input,select,button{font:16px -apple-system,system-ui,sans-serif;background:#222
 p{padding:0 10px}
 #dirs{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:6px;padding:6px}
 #dirs div{background:#222;border-radius:8px;padding:12px;cursor:pointer;overflow-wrap:anywhere}
-#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:2px}
+#grid{display:grid;grid-template-columns:var(--col,repeat(auto-fill,minmax(110px,1fr)));gap:2px}
+#grid,#dates{touch-action:pan-x pan-y}
 .t{position:relative;aspect-ratio:1;background:#222;cursor:pointer;overflow:hidden}
 .t img{width:100%;height:100%;object-fit:cover}
 #view{position:fixed;inset:0;background:#000;display:none;flex-direction:column;z-index:3;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
@@ -32,7 +33,7 @@ p{padding:0 10px}
 #more summary::-webkit-details-marker{display:none}
 #more[open]{flex-basis:100%;display:flex;gap:8px;flex-wrap:wrap}
 #dates h2{font-size:18px;margin:18px 8px 4px;text-transform:capitalize}#dates h3{font-size:13px;font-weight:400;color:#999;margin:8px}
-.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:2px}
+.g{display:grid;grid-template-columns:var(--col,repeat(auto-fill,minmax(110px,1fr)));gap:2px}
 #stage{overflow:hidden;position:relative}#stage.photo{touch-action:none}
 #stage img{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;transform-origin:center}
 #stage p{text-align:center}
