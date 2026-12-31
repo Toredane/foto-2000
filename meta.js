@@ -124,6 +124,96 @@ async function heicMeta(read, total) {
   return m;
 }
 
+// Anteprima già contenuta nelle foto HEIC: la prende e la rimette in un piccolo file HEIC a sé,
+// che il browser apre come una foto qualsiasi. Restituisce i byte, oppure null.
+async function heicThumb(read, total) {
+  const head = await read(0, Math.min(total, 64 << 10));
+  const buffered = async (a, n) => a + n <= head.length ? head.subarray(a, a + n) : read(a, n);
+  const meta = await topBox(buffered, total, "meta"), types = {}, locs = {}, assoc = {}, props = [], thumbs = [];
+  let primary = 0;
+  for (const [kind, a, b] of boxes(meta, 4)) {
+    const v = meta[a];
+    if (kind === "pitm") primary = num(meta, a + 4, v ? 4 : 2);
+    else if (kind === "iref") {
+      const n = v ? 4 : 2;
+      for (const [k, c] of boxes(meta, a + 4, b)) if (k === "thmb")
+        for (let i = 0; i < num(meta, c + n, 2); i++) thumbs.push({from: num(meta, c, n), to: num(meta, c + n + 2 + n * i, n)});
+    } else if (kind === "iinf") {
+      for (const [k, c] of boxes(meta, a + (v === 0 ? 6 : 8), b)) if (k === "infe" && meta[c] >= 2) {
+        const n = meta[c] === 2 ? 2 : 4;
+        types[num(meta, c + 4, n)] = str(meta, c + 6 + n, c + 10 + n);
+      }
+    } else if (kind === "iloc") {
+      const offS = meta[a + 4] >> 4, lenS = meta[a + 4] & 15, baseS = meta[a + 5] >> 4, idxS = v ? meta[a + 5] & 15 : 0;
+      let p = a + 6;
+      const next = n => { const x = num(meta, p, n); p += n; return x; };
+      for (let count = next(v < 2 ? 2 : 4); count > 0 && p < b; count--) {
+        const id = next(v < 2 ? 2 : 4), method = v ? next(2) & 15 : 0;
+        next(2);
+        const base = next(baseS), ext = [];
+        for (let e = next(2); e > 0 && p < b; e--) { next(idxS); const off = next(offS); ext.push([base + off, next(lenS)]); }
+        if (method === 0) locs[id] = ext;
+      }
+    } else if (kind === "iprp") {
+      for (const [k, c, d] of boxes(meta, a, b)) {
+        if (k === "ipco") {
+          let from = c;
+          for (const [type, , end] of boxes(meta, c, d)) { props.push({type, bytes: meta.subarray(from, end)}); from = end; }
+        } else if (k === "ipma") {
+          const long = meta[c] ? 4 : 2, wide = meta[c + 3] & 1;
+          let p = c + 8;
+          for (let count = num(meta, c + 4, 4); count > 0 && p < d; count--) {
+            const id = num(meta, p, long); p += long;
+            const list = assoc[id] ||= [];
+            for (let n = meta[p++]; n > 0; n--) {
+              const x = num(meta, p, wide ? 2 : 1), top = wide ? 0x8000 : 0x80;
+              p += wide ? 2 : 1;
+              list.push({index: x & (top - 1), essential: x >= top});
+            }
+          }
+        }
+      }
+    }
+  }
+  const thumb = thumbs.find(t => t.to === primary && types[t.from] === "hvc1" && locs[t.from]?.length);
+  if (!thumb) return null;
+  const size = locs[thumb.from].reduce((s, e) => s + e[1], 0);
+  if (!size || size > 1 << 20) return null;
+  const parts = [];
+  for (const [off, len] of locs[thumb.from]) {
+    const part = await buffered(off, len);
+    if (part.length !== len) return null;
+    parts.push(part);
+  }
+  const of = id => (assoc[id] || []).map(x => ({...props[x.index - 1], essential: x.essential})).filter(x => x.bytes);
+  const own = of(thumb.from);
+  if (!own.some(x => x.type === "hvcC")) return null;
+  // la rotazione a volte è scritta solo sulla foto grande
+  for (const t of ["irot", "imir"]) if (!own.some(x => x.type === t)) own.push(...of(primary).filter(x => x.type === t));
+  return smallHeic(own, parts, size);
+}
+function join(parts) {
+  const out = new Uint8Array(parts.reduce((s, p) => s + p.length, 0));
+  let at = 0;
+  for (const p of parts) { out.set(p, at); at += p.length; }
+  return out;
+}
+const be = (x, n) => Uint8Array.from({length: n}, (_, i) => Math.floor(x / 256 ** (n - 1 - i)) % 256);
+const txt = s => new TextEncoder().encode(s);
+const box = (type, ...body) => { const b = join(body); return join([be(b.length + 8, 4), txt(type), b]); };
+function smallHeic(props, data, size) {
+  const ftyp = box("ftyp", txt("heic"), be(0, 4), txt("mif1heic"));
+  const meta = at => box("meta", be(0, 4),
+    box("hdlr", be(0, 8), txt("pict"), be(0, 13)),
+    box("pitm", be(0, 4), be(1, 2)),
+    box("iloc", be(0, 4), be(0x4400, 2), be(1, 2), be(1, 2), be(0, 2), be(1, 2), be(at, 4), be(size, 4)),
+    box("iinf", be(0, 4), be(1, 2), box("infe", be(0x02000000, 4), be(1, 2), be(0, 2), txt("hvc1\0"))),
+    box("iprp",
+      box("ipco", ...props.map(p => p.bytes)),
+      box("ipma", be(0, 4), be(1, 4), be(1, 2), be(props.length, 1), Uint8Array.from(props, (p, i) => (p.essential ? 0x80 : 0) | (i + 1)))));
+  return join([ftyp, meta(ftyp.length + meta(0).length + 8), box("mdat", ...data)]);
+}
+
 const iso6709 = s => { const g = /^([+-]\d+(?:\.\d+)?)([+-]\d+(?:\.\d+)?)/.exec(s); return g ? [+g[1], +g[2]] : null; };
 
 async function videoMeta(read, total) {
